@@ -10,4 +10,11 @@ struct ResonancePlaygroundApp: App {
         }
     }
 }
+#else
+@main
+enum ResonancePlaygroundApp {
+    static func main() {
+        // The interactive app is unavailable on this platform.
+    }
+}
 #endif
