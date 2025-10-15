@@ -58,9 +58,15 @@ public final class AudioEngine {
         }
 
         let bufferPointer = UnsafeMutableAudioBufferListPointer(audioBufferList)
+        var channelPointers: [UnsafeMutablePointer<Float>] = []
+        channelPointers.reserveCapacity(bufferPointer.count)
+
         for buffer in bufferPointer {
-            let data = buffer.mData?.assumingMemoryBound(to: Float.self)
-            data?.initialize(repeating: 0, count: Int(frameCount))
+            guard let data = buffer.mData?.assumingMemoryBound(to: Float.self) else {
+                continue
+            }
+            data.update(repeating: 0, count: Int(frameCount))
+            channelPointers.append(data)
         }
 
         guard !activeVoices.isEmpty else { return noErr }
@@ -78,9 +84,8 @@ public final class AudioEngine {
                 }
             }
             let clampedSample = max(min(mixedSample, 1.0), -1.0)
-            for buffer in bufferPointer {
-                let data = buffer.mData!.assumingMemoryBound(to: Float.self)
-                data[frameIndex] = clampedSample
+            for channelPointer in channelPointers {
+                channelPointer[frameIndex] = clampedSample
             }
         }
 
@@ -88,7 +93,7 @@ public final class AudioEngine {
     }
 }
 
-struct ImpactVoice {
+private struct ImpactVoice {
     private let angularFrequency: Double
     private var phase: Double = 0
     private var envelope: Double = 1
